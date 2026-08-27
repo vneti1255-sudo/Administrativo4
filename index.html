@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Empréstimos Pro</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --text: #f8fafc;
+      --subtext: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --whatsapp: #25d366;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 16px; display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+    
+    .header { text-align: center; padding: 8px 0; }
+    .header h1 { font-size: 1.4rem; color: var(--text); }
+    .header p { font-size: 0.85rem; color: var(--subtext); }
+
+    .card { background: var(--card); padding: 16px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 0.85rem; color: var(--subtext); }
+    input, select {
+      background: #0f172a; border: 1px solid #334155; padding: 12px;
+      border-radius: 10px; color: var(--text); font-size: 1rem; width: 100%; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .btn-main {
+      background: var(--accent); color: #fff; border: none; padding: 14px;
+      border-radius: 10px; font-size: 1rem; font-weight: bold; width: 100%;
+      cursor: pointer; transition: 0.2s; margin-top: 4px;
+    }
+    .btn-main:active { transform: scale(0.98); background: var(--accent-hover); }
+
+    .search-box {
+      background: #0f172a; border: 1px solid var(--accent); padding: 12px;
+      border-radius: 10px; color: var(--text); font-size: 1rem; width: 100%; outline: none;
+      margin-bottom: 12px;
+    }
+
+    .cliente-card {
+      background: #0f172a; border-radius: 12px; padding: 14px; margin-bottom: 12px;
+      border: 1px solid #334155; display: flex; flex-direction: column; gap: 10px;
+    }
+    .cliente-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .cliente-nome { font-size: 1.1rem; font-weight: bold; color: var(--text); }
+
+    .progress-bar-bg { background: #1e293b; height: 8px; border-radius: 4px; overflow: hidden; }
+    .progress-bar-fill { background: var(--green); height: 100%; transition: width 0.3s; }
+
+    .parcelas-container { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .parcela-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #1e293b; padding: 10px; border-radius: 8px; font-size: 0.85rem;
+    }
+    .parcela-paga { border-left: 4px solid var(--green); }
+    .parcela-pendente { border-left: 4px solid var(--amber); }
+
+    .actions { display: flex; gap: 6px; }
+    .btn-action {
+      border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem;
+      font-weight: bold; cursor: pointer; text-decoration: none; color: #fff;
+    }
+    .btn-pay { background: var(--green); }
+    .btn-undo { background: var(--amber); }
+    .btn-wa { background: var(--whatsapp); display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+    .btn-delete { background: var(--red); padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; border: none; color: #fff; cursor: pointer; }
+    
+    .btn-contrato {
+      background: var(--whatsapp); color: #fff; border: none; padding: 8px 12px;
+      border-radius: 8px; font-size: 0.8rem; font-weight: bold; text-decoration: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>Gestor de Crédito Pro</h1>
+    <p>Histórico, Baixas & Notificação Inicial</p>
+  </div>
+
+  <!-- Formulário de Cadastro -->
+  <div class="card">
+    <h3 style="margin-bottom: 12px; font-size: 1.1rem; color: var(--accent);">Novo Empréstimo</h3>
+    <div class="form-group">
+      <label for="cliente">Nome do Cliente</label>
+      <input type="text" id="cliente" placeholder="Ex: João Silva">
+    </div>
+
+    <div class="form-group">
+      <label for="telefone">WhatsApp (DDD + Número)</label>
+      <input type="number" id="telefone" placeholder="Ex: 11999998888">
+    </div>
+
+    <div class="form-group">
+      <label for="valor">Valor Emprestado (R$)</label>
+      <input type="number" id="valor" placeholder="1000,00" step="50">
+    </div>
+
+    <div class="form-group">
+      <label for="tipo">Modalidade de Cobrança</label>
+      <select id="tipo">
+        <option value="diaria">Diária (+40% em 20 Parcelas)</option>
+        <option value="semanal">Semanal (+40% em 3 Parcelas no mês)</option>
+      </select>
+    </div>
+
+    <button class="btn-main" onclick="cadastrarEmprestimo()">Salvar Empréstimo</button>
+  </div>
+
+  <!-- Consulta e Lista de Clientes -->
+  <div class="card">
+    <h3 style="margin-bottom: 12px; font-size: 1.1rem;">Clientes Registrados</h3>
+    <input type="text" id="search" class="search-box" placeholder="🔎 Pesquisar cliente por nome..." oninput="renderizarClientes()">
+    
+    <div id="listaClientes"></div>
+  </div>
+</div>
+
+<script>
+  let bancoDados = JSON.parse(localStorage.getItem('emprestimos_db')) || [];
+
+  function salvarBD() {
+    localStorage.setItem('emprestimos_db', JSON.stringify(bancoDados));
+  }
+
+  function cadastrarEmprestimo() {
+    const cliente = document.getElementById('cliente').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+    const valorBase = parseFloat(document.getElementById('valor').value);
+    const tipo = document.getElementById('tipo').value;
+
+    if (!cliente || !valorBase || valorBase <= 0) {
+      alert('Preencha o nome do cliente e um valor válido.');
+      return;
+    }
+
+    const taxa = 0.40; // 40%
+    const valorTotal = valorBase * (1 + taxa);
+    let totalParcelas = tipo === 'diaria' ? 20 : 3;
+    let diasIntervalo = tipo === 'diaria' ? 1 : 2;
+
+    const valorPorParcela = valorTotal / totalParcelas;
+    let parcelas = [];
+    let dataAtual = new Date();
+    const dataInicioFormatada = dataAtual.toLocaleDateString('pt-BR');
+
+    for (let i = 1; i <= totalParcelas; i++) {
+      dataAtual.setDate(dataAtual.getDate() + diasIntervalo);
+      if (dataAtual.getDay() === 0) dataAtual.setDate(dataAtual.getDate() + 1);
+
+      parcelas.push({
+        numero: i,
+        vencimento: dataAtual.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        valor: valorPorParcela,
+        paga: false
+      });
+    }
+
+    const novoEmprestimo = {
+      id: Date.now(),
+      cliente,
+      telefone,
+      valorBase,
+      valorTotal,
+      tipo,
+      dataInicio: dataInicioFormatada,
+      parcelas
+    };
+
+    bancoDados.unshift(novoEmprestimo);
+    salvarBD();
+    renderizarClientes();
+
+    // Limpar Formulário
+    document.getElementById('cliente').value = '';
+    document.getElementById('telefone').value = '';
+    document.getElementById('valor').value = '';
+    alert('Empréstimo registrado com sucesso! Clique no botão de WhatsApp do cliente para enviar o comprovante de abertura.');
+  }
+
+  function alternarStatusParcela(clienteId, numParcela) {
+    const emp = bancoDados.find(e => e.id === clienteId);
+    if (emp) {
+      const p = emp.parcelas.find(p => p.numero === numParcela);
+      if (p) {
+        p.paga = !p.paga;
+        salvarBD();
+        renderizarClientes();
+      }
+    }
+  }
+
+  function deletarCliente(clienteId) {
+    if (confirm('Deseja realmente apagar este cliente e todo o seu histórico?')) {
+      bancoDados = bancoDados.filter(e => e.id !== clienteId);
+      salvarBD();
+      renderizarClientes();
+    }
+  }
+
+  function renderizarClientes() {
+    const container = document.getElementById('listaClientes');
+    const termoBusca = document.getElementById('search').value.toLowerCase();
+    container.innerHTML = '';
+
+    const filtrados = bancoDados.filter(e => e.cliente.toLowerCase().includes(termoBusca));
+
+    if (filtrados.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: var(--subtext); font-size: 0.9rem;">Nenhum cliente encontrado.</p>';
+      return;
+    }
+
+    filtrados.forEach(emp => {
+      const pagas = emp.parcelas.filter(p => p.paga).length;
+      const total = emp.parcelas.length;
+      const porcentagem = Math.round((pagas / total) * 100);
+
+      const valBaseFmt = emp.valorBase.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const valTotalFmt = emp.valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const valParcelaFmt = (emp.valorTotal / total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const modalidadeTexto = emp.tipo === 'diaria' ? 'Diárias (20 dias)' : 'Semanais (3 parcelas)';
+
+      // Mensagem de Abertura / Contrato
+      const msgContrato = encodeURIComponent(
+        `📄 *COMPROVANTE DE EMPRÉSTIMO*\n\n` +
+        `Olá *${emp.cliente}*!\n` +
+        `Seu empréstimo foi registrado com sucesso.\n\n` +
+        `📅 *Data de Início:* ${emp.dataInicio}\n` +
+        `💰 *Valor Emprestado:* ${valBaseFmt}\n` +
+        `📈 *Taxa de Juros:* 40%\n` +
+        `💵 *Total a Pagar:* ${valTotalFmt}\n` +
+        `🗓 *Modalidade:* ${modalidadeTexto}\n` +
+        `📌 *Valor por Parcela:* ${valParcelaFmt}\n\n` +
+        `Qualquer dúvida ou para envio de comprovantes, entre em contato!`
+      );
+
+      const linkWaContrato = emp.telefone 
+        ? `https://api.whatsapp.com/send?phone=55${emp.telefone}&text=${msgContrato}`
+        : `https://api.whatsapp.com/send?text=${msgContrato}`;
+
+      const card = document.createElement('div');
+      card.className = 'cliente-card';
+
+      let htmlParcelas = '';
+      emp.parcelas.forEach(p => {
+        const valFmt = p.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        
+        // Mensagem de Cobrança / Comprovante de Baixa
+        const msgWa = encodeURIComponent(
+          `📌 *COMPROVANTE / NOTIFICAÇÃO DE PARCELA*\n\n` +
+          `Cliente: *${emp.cliente}*\n` +
+          `Parcela: *${p.numero}/${total}*\n` +
+          `Vencimento: *${p.vencimento}*\n` +
+          `Valor: *${valFmt}*\n` +
+          `Status Atual: *${p.paga ? 'PAGA ✅' : 'PENDENTE ⏳'}*\n\n` +
+          `${p.paga ? 'Obrigado pelo pagamento!' : 'Por favor, envie o comprovante PIX ao efetuar o pagamento.'}`
+        );
+
+        const linkWaParcela = emp.telefone 
+          ? `https://api.whatsapp.com/send?phone=55${emp.telefone}&text=${msgWa}`
+          : `https://api.whatsapp.com/send?text=${msgWa}`;
+
+        htmlParcelas += `
+          <div class="parcela-item ${p.paga ? 'parcela-paga' : 'parcela-pendente'}">
+            <div>
+              <strong>#${p.numero}/${total}</strong> - ${p.vencimento}<br>
+              <span style="color: ${p.paga ? 'var(--green)' : 'var(--amber)'};">${valFmt} (${p.paga ? 'PAGA' : 'PENDENTE'})</span>
+            </div>
+            <div class="actions">
+              <button class="btn-action ${p.paga ? 'btn-undo' : 'btn-pay'}" onclick="alternarStatusParcela(${emp.id}, ${p.numero})">
+                ${p.paga ? 'Desfazer' : 'Dar Baixa'}
+              </button>
+              <a href="${linkWaParcela}" target="_blank" class="btn-action btn-wa">WA</a>
+            </div>
+          </div>
+        `;
+      });
+
+      card.innerHTML = `
+        <div class="cliente-header">
+          <div>
+            <span class="cliente-nome">${emp.cliente}</span>
+            <div style="font-size: 0.8rem; color: var(--subtext);">${emp.tipo === 'diaria' ? 'Diário (20x)' : 'Semanal (3x)'} - Total: ${valTotalFmt}</div>
+          </div>
+          <button class="btn-delete" onclick="deletarCliente(${emp.id})">Apagar</button>
+        </div>
+
+        <a href="${linkWaContrato}" target="_blank" class="btn-contrato">
+          📱 Enviar Contrato / Abertura no WA
+        </a>
+
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-top: 6px;">
+          <span>Progresso: <strong>${pagas} de ${total} pagas</strong></span>
+          <span style="color: var(--green); font-weight: bold;">${porcentagem}%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" style="width: ${porcentagem}%;"></div>
+        </div>
+        <div class="parcelas-container">
+          ${htmlParcelas}
+        </div>
+      `;
+
+      container.appendChild(card);
+    });
+  }
+
+  // Carregar dados armazenados ao iniciar
+  renderizarClientes();
+</script>
+
+</body>
+</html>
